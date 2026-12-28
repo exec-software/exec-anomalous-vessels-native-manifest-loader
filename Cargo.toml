@@ -15,7 +15,7 @@ bench = false
 [dependencies]
 anomalous-native-runtime.workspace = true
 anomalous-program-manifest.workspace = true
-anomalous-program-executor = { path = "../../crates/anomalous-program-executor", optional = true }
+anomalous-program-executor = { path = "../../crates/program-executor", optional = true }
 anomalous-program-flow = { workspace = true, optional = true }
 anomalous-document-protocol = { workspace = true, optional = true }
 
