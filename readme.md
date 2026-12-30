@@ -15,6 +15,11 @@ edit the mounted checkout and run these commands from this unit's directory.
 ../../djinn run -- native-manifest-smoke
 ```
 
+An Anomalous checkout with the mixed-language fixture can also run
+`../../djinn run -- native-mixed-smoke`. The opt-in `native_mixed` feature
+admits the bounded Matrix and Ny call with an empty workload service ceiling
+and reports instruction exhaustion through the existing execution report.
+
 ## Package the source
 
 Use the [Execute Starter Kit](https://github.com/exec-software/exec/blob/b1544f1ca078d34c90cca51ac9e07c5f2b9795e1/docs/projects.md)
