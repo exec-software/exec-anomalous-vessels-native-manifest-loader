@@ -32,7 +32,10 @@ use anomalous_program_executor::{console_request, console_sink, service_error};
 use anomalous_program_executor::{execute, limits};
 #[cfg(feature = "native_setup")]
 use anomalous_program_flow::admitted_program;
-#[cfg(all(feature = "native_setup", not(feature = "native_setup_state")))]
+#[cfg(all(
+    feature = "native_setup",
+    not(any(feature = "native_setup_state", feature = "native_mixed"))
+))]
 use anomalous_program_flow::setup_response;
 #[cfg(all(
     feature = "native_setup_completion",
@@ -52,6 +55,12 @@ use anomalous_program_manifest::{admit, admitted_edition};
 use anomalous_program_manifest::{authority, error as manifest_error};
 
 pub(super) use wire::report_bytes;
+
+#[cfg(not(feature = "native_setup_bridge"))]
+const mixed_profile: bool = cfg!(all(
+    feature = "native_mixed",
+    not(feature = "native_setup_state")
+));
 
 pub(super) struct policy {
     ceiling: u64,
@@ -154,10 +163,14 @@ impl policy {
     ) -> Self {
         let grants = startup.granted_services();
         #[cfg(not(feature = "native_setup_bridge"))]
-        assert_eq!(
-            grants,
-            service::file_read | (grants & service::console_write)
-        );
+        {
+            let console_grant = if mixed_profile {
+                0
+            } else {
+                grants & service::console_write
+            };
+            assert_eq!(grants, service::file_read | console_grant);
+        }
         #[cfg(feature = "native_setup_bridge")]
         assert_eq!(grants, service::file_read);
         #[cfg(not(feature = "native_setup_bridge"))]
@@ -207,13 +220,23 @@ impl policy {
                 0
             };
         let fuel = match startup.arguments() {
-            #[cfg(not(feature = "native_setup"))]
+            #[cfg(any(
+                not(feature = "native_setup"),
+                all(feature = "native_mixed", not(feature = "native_setup_state"))
+            ))]
             b"fuel=64" => 64,
-            #[cfg(not(feature = "native_setup"))]
+            #[cfg(any(
+                not(feature = "native_setup"),
+                all(feature = "native_mixed", not(feature = "native_setup_state"))
+            ))]
             b"fuel=2" => 2,
             #[cfg(any(
                 feature = "native_setup_bridge",
-                all(feature = "native_setup", not(feature = "native_setup_completion"))
+                all(
+                    feature = "native_setup",
+                    not(feature = "native_setup_completion"),
+                    any(not(feature = "native_mixed"), feature = "native_setup_state")
+                )
             ))]
             b"fuel=2048" => wire::setup_fuel as usize,
             #[cfg(all(
@@ -286,7 +309,13 @@ pub(super) fn run(
     let (validation_storage, execution_storage) = super::setup_storage::split(arenas.workspaces);
     #[cfg(feature = "native_setup")]
     let validation = super::setup_storage::validation(validation_storage);
-    #[cfg(all(feature = "native_setup", not(feature = "native_renderer_preferences")))]
+    #[cfg(all(feature = "native_mixed", not(feature = "native_setup_state")))]
+    let admission = anomalous_program_flow::admit(image, 0, validation);
+    #[cfg(all(
+        feature = "native_setup",
+        not(feature = "native_renderer_preferences"),
+        any(not(feature = "native_mixed"), feature = "native_setup_state")
+    ))]
     let admission = setup_response::admit(image, policy.ceiling, validation);
     #[cfg(feature = "native_renderer_preferences")]
     let admission = match policy.route {

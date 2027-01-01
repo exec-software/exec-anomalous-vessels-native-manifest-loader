@@ -39,7 +39,10 @@ use anomalous_native_runtime::{
     not(feature = "native_setup_bridge")
 ))]
 use anomalous_program_flow::setup_response::completion::maximum_image_bytes;
-#[cfg(all(feature = "native_setup", not(feature = "native_setup_state")))]
+#[cfg(all(
+    feature = "native_setup",
+    not(any(feature = "native_setup_state", feature = "native_mixed"))
+))]
 use anomalous_program_flow::setup_response::maximum_image_bytes;
 #[cfg(any(
     feature = "native_setup_bridge",
@@ -49,7 +52,13 @@ use anomalous_program_flow::setup_response::maximum_image_bytes;
     )
 ))]
 use anomalous_program_flow::setup_response::state::maximum_image_bytes;
-#[cfg(all(feature = "native_execution", not(feature = "native_setup")))]
+#[cfg(all(
+    feature = "native_execution",
+    any(
+        not(feature = "native_setup"),
+        all(feature = "native_mixed", not(feature = "native_setup_state"))
+    )
+))]
 use anomalous_program_manifest::maximum_image_bytes;
 #[cfg(not(feature = "native_execution"))]
 use anomalous_program_manifest::{admit, admitted_edition, authority, error, maximum_image_bytes};
